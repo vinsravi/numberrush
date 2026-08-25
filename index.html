@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NUMBER RUSH - VSP Creations</title>
+    <!-- Premium Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #030409;
+            --panel-bg: rgba(8, 12, 24, 0.85);
+            --panel-border: #1a3a5c;
+            --cyan: #00f3ff;
+            --red: #ff2a4b;
+            --gold: #ffc800;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #000; display: flex; justify-content: center; align-items: center;
+            font-family: 'Rajdhani', Arial, sans-serif; overflow: hidden; user-select: none;
+        }
+
+        /* 9:16 STRICT FLEXBOX LAYOUT */
+        #game-wrapper {
+            position: relative;
+            width: 100vmin; height: 177.78vmin; /* Exactly 9:16 */
+            max-width: 56.25vh; max-height: 100vh;
+            background: radial-gradient(circle at center, #0a0e1c 0%, var(--bg) 100%);
+            box-shadow: 0 0 30px rgba(0,0,0,1);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+
+        /* ================= TOP HUD ================= */
+        #top-hud { 
+            flex: 0 0 auto; 
+            padding: 3% 4% 1% 4%; width: 100%; box-sizing: border-box; 
+            z-index: 10;
+        }
+        
+        .hud-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2%; }
+
+        .stat-box {
+            background: var(--panel-bg); border: 2px solid var(--panel-border);
+            border-radius: 6px; width: 22%; text-align: center; padding: 1vmin 0;
+            box-shadow: inset 0 0 10px rgba(0, 150, 255, 0.1);
+        }
+        .stat-title { font-size: 1.8vmin; font-weight: 700; color: #7a8b9c; letter-spacing: 1px; }
+        .stat-value { font-size: 4vmin; font-weight: 700; line-height: 1.1; color: #fff; }
+        
+        .txt-cyan { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+        .txt-red { color: var(--red); text-shadow: 0 0 8px var(--red); }
+
+        .center-title { text-align: center; width: 50%; }
+        .main-title { font-family: 'Chakra Petch', sans-serif; font-size: 4.5vmin; font-weight: 700; color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.5); line-height: 1; margin-bottom: 4px; }
+        .sub-title { font-size: 1.8vmin; font-weight: 700; color: var(--gold); text-shadow: 0 0 5px var(--gold); }
+        
+        .prompt-text { font-size: 2.2vmin; font-weight: 700; color: #fff; margin-top: 8px; line-height: 1.2; }
+        .prompt-sub { font-size: 1.8vmin; font-weight: 700; color: var(--gold); }
+
+        /* ================= ARENA CANVAS ================= */
+        #arena-container {
+            flex: 1 1 auto; 
+            position: relative; width: 100%; 
+            display: flex; justify-content: center; align-items: center;
+        }
+        #gameCanvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+
+        /* ================= BOTTOM HUD ================= */
+        #bottom-hud { 
+            flex: 0 0 25%; /* Fixed size so it never squishes the arena */
+            padding: 1% 4% 3% 4%; width: 100%; box-sizing: border-box; 
+            display: flex; flex-direction: column; gap: 1.5vmin; z-index: 10;
+        }
+
+        .wide-panel {
+            background: linear-gradient(90deg, transparent 0%, rgba(10,15,30,0.85) 20%, rgba(10,15,30,0.85) 80%, transparent 100%);
+            border-top: 1px solid var(--panel-border); border-bottom: 1px solid var(--panel-border);
+            text-align: center; padding: 1vmin 0; position: relative;
+        }
+
+        .panel-label { font-size: 1.6vmin; font-weight: 700; color: #7a8b9c; letter-spacing: 1px; margin-bottom: 2px; transition: color 0.3s;}
+        .timer-val { font-size: 4.2vmin; font-weight: 700; color: var(--gold); text-shadow: 0 0 10px var(--gold); line-height: 1;}
+        .arrows { position: absolute; top: 50%; transform: translateY(-50%); font-size: 3vmin; color: var(--cyan); letter-spacing: -2px; }
+        
+        /* FINAL 10 SURVIVORS LIST (FORCED SINGLE LINE) */
+        .survivors-list-container {
+            display: flex; 
+            flex-wrap: nowrap; /* This guarantees they all stay on exactly one row */
+            align-items: center; justify-content: center;
+            gap: 1.5vmin; padding: 0.5vmin 2vmin; 
+            height: 100%; 
+        }
+        
+        .surv-mini-ball {
+            width: 3.8vmin; height: 3.8vmin; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 1.8vmin; font-weight: 700; color: #fff;
+            background: #111; border: 2px solid; box-shadow: 0 0 6px inset rgba(0,0,0,0.8);
+            transition: transform 0.3s, opacity 0.3s;
+            flex-shrink: 0; /* Prevents balls from getting squished weirdly */
+        }
+
+        .footer-text { text-align: center; font-size: 1.6vmin; font-weight: 600; color: #7a8b9c; margin-top: auto; }
+        .copyright-text { font-size: 1.3vmin; color: #456; display: block; margin-top: 0.5vmin; font-weight: 600; }
+
+        /* ================= OVERLAYS ================= */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 4, 9, 0.95); z-index: 50;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            pointer-events: auto;
+        }
+        .btn {
+            background: rgba(0, 243, 255, 0.05); border: 2px solid var(--cyan); color: var(--cyan);
+            padding: 1.5vmin 6vmin; font-size: 3.5vmin; font-family: 'Rajdhani', sans-serif; font-weight: 700;
+            border-radius: 8px; cursor: pointer; text-transform: uppercase; margin-top: 3vmin;
+            box-shadow: inset 0 0 15px rgba(0,243,255,0.2); transition: 0.2s;
+        }
+        .btn:hover { background: var(--cyan); color: #000; box-shadow: 0 0 30px var(--cyan); }
+        
+        .countdown-text { font-size: 3vmin; font-weight: 700; color: var(--gold); text-shadow: 0 0 8px var(--gold); margin-bottom: 2vmin; }
+        
+        #fwCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    </style>
+
+    <meta name="theme-color" content="#030409">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+
+</head>
+<body>
+
+<div id="game-wrapper">
+    
+    <!-- TOP HUD -->
+    <div id="top-hud">
+        <div class="hud-row">
+            <div class="stat-box">
+                <div class="stat-title">ROUND</div>
+                <div class="stat-value" id="ui-round">001</div>
+            </div>
+            <div class="center-title">
+                <div class="main-title">NUMBER RUSH</div>
+                <div class="sub-title">LAST ONE STANDING WINS!</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-title">TIME</div>
+                <div class="stat-value" id="ui-time">00:00</div>
+            </div>
+        </div>
+        <div class="hud-row">
+            <div class="stat-box">
+                <div class="stat-title txt-cyan">PLAYERS</div>
+                <div class="stat-value txt-cyan" id="ui-alive">100</div>
+            </div>
+            <div class="center-title">
+                <div class="prompt-text">WHICH NUMBER WILL WIN?</div>
+                <div class="prompt-sub">COMMENT YOUR PICK!</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-title txt-red">ELIMINATED</div>
+                <div class="stat-value txt-red" id="ui-out">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ARENA CANVAS -->
+    <div id="arena-container">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <!-- BOTTOM HUD -->
+    <div id="bottom-hud">
+        <div class="wide-panel" style="border-color: var(--gold);">
+            <div class="arrows" style="left: 10%;">&lt;&lt;&lt;</div>
+            <div class="panel-label">NEXT OPENING IN</div>
+            <div class="timer-val" id="ui-timer">00:10</div>
+            <div class="arrows" style="right: 10%;">&gt;&gt;&gt;</div>
+        </div>
+
+        <!-- DYNAMIC SURVIVOR POOL (Strict Single Line) -->
+        <div class="wide-panel" style="flex-grow: 1; display: flex; flex-direction: column;">
+            <div class="panel-label" id="ui-survivors-label" style="color: var(--gold);">FINAL 10 SURVIVORS</div>
+            <div class="survivors-list-container" id="ui-survivors">
+                <span style="color: #456; font-size: 2.2vmin; margin-top: 2vmin;">WAITING FOR FINAL 10...</span>
+            </div>
+        </div>
+
+        <!-- FOOTER WITH VSP COPYRIGHT -->
+        <div class="footer-text">
+            STAY TUNED AND ENJOY THE GAME! <span style="color: var(--red);">❤️</span>
+            <span class="copyright-text">© 2026 VSP Creations. All rights reserved.</span>
+        </div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="screen-home" class="screen">
+        <h1 class="main-title" style="font-size: 7vmin; margin-bottom: 0;">NUMBER RUSH</h1>
+        <div class="sub-title" style="margin-bottom: 2vmin; font-size: 2vmin;">100 NUMBERS. ONE SURVIVOR.</div>
+        <div style="font-size: 4vmin; color: #567; letter-spacing: 10px; margin-bottom: 4vmin;">00 — 99</div>
+        <button class="btn" onclick="APP.startRound(false)">START SIMULATION</button>
+        <button class="btn" style="border-color: #ffc800; color: #ffc800;" onclick="APP.startRound(true)">AUTO PLAY</button>
+        <div class="copyright-text" style="position: absolute; bottom: 3vmin; font-size: 1.6vmin;">© 2026 VSP Creations. All rights reserved.</div>
+    </div>
+
+    <!-- WINNER SCREEN WITH FIREWORKS CANVAS -->
+    <div id="screen-winner" class="screen" style="display: none; background: rgba(3, 4, 9, 0.85);">
+        <canvas id="fwCanvas"></canvas>
+        
+        <h1 class="main-title" style="font-size: 7vmin; color: var(--cyan); text-shadow: 0 0 15px var(--cyan);">WINNER</h1>
+        <div id="win-ball" style="width: 25vmin; height: 25vmin; font-size: 12vmin; margin: 3vmin 0; border-width: 6px; border-radius:50%; display:flex; justify-content:center; align-items:center; background:#111; color:#fff; font-weight:700;">99</div>
+        <div class="sub-title" style="font-size: 4.5vmin; color: var(--gold); text-shadow: 0 0 10px var(--gold); margin-bottom: 4vmin;">SURVIVED!</div>
+        <div class="countdown-text" id="next-round-timer">NEXT ROUND IN 20...</div>
+        <button class="btn" style="padding: 1.5vmin 4vmin; font-size: 2.5vmin;" onclick="APP.forceNextRound()">START NOW</button>
+        <div class="copyright-text" style="position: absolute; bottom: 3vmin; font-size: 1.6vmin;">© 2026 VSP Creations. All rights reserved.</div>
+    </div>
+
+</div>
+
+<script>
+const APP = (function() {
+    
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const fwCanvas = document.getElementById('fwCanvas');
+    const fwCtx = fwCanvas.getContext('2d');
+    
+    const TOTAL = 100;
+    const colors = [
+        '#00f3ff', '#ff00aa', '#a200ff', '#00ff55', '#ffaa00', '#ff2a4b'
+    ];
+
+    let cx, cy, radius;
+    let balls = [];
+    let fwParticles = [];
+    
+    let state = {
+        playing: false, winnerMode: false, autoPlay: false, round: 1, time: 0, alive: 100,
+        gapTimer: 10, gapOpen: false, gapAngle: 0, 
+        
+        currentGapWidth: 0.25, 
+        maxGapWidth: 0.60,      
+        gapClosedDuration: 10,  
+        gapOpenDuration: 3,     
+        
+        final10Populated: false,
+        lastTick: performance.now()
+    };
+
+    let countdownInt, nextRoundTimeout;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let lastBump = 0;
+
+    function playSound(type) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        
+        if(type === 'bump') {
+            if(Date.now() - lastBump < 100) return;
+            lastBump = Date.now();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(500 + Math.random()*200, now);
+            gain.gain.setValueAtTime(0.02, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.start(now); osc.stop(now + 0.05);
+        } else if(type === 'out') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+            gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if(type === 'open') {
+            osc.type = 'square'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(400, now + 0.4);
+            gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.start(now); osc.stop(now + 0.4);
+        } else if(type === 'win') {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(400, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.5);
+            gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+            osc.start(now); osc.stop(now + 1.0);
+        }
+    }
+
+    function resize() {
+        const parent = document.getElementById('arena-container');
+        const wrapper = document.getElementById('game-wrapper');
+        const dpr = window.devicePixelRatio || 1;
+        
+        canvas.width = parent.clientWidth * dpr;
+        canvas.height = parent.clientHeight * dpr;
+        ctx.scale(dpr, dpr);
+        cx = parent.clientWidth / 2;
+        cy = parent.clientHeight / 2;
+        radius = Math.min(cx, cy) * 0.96; 
+        
+        fwCanvas.width = wrapper.clientWidth * dpr;
+        fwCanvas.height = wrapper.clientHeight * dpr;
+        fwCtx.scale(dpr, dpr);
+    }
+    window.addEventListener('resize', resize);
+
+    function initBalls() {
+        balls = [];
+        const ballRad = radius * 0.055; 
+        for(let i=0; i<TOTAL; i++) {
+            let a = Math.random() * Math.PI * 2;
+            let r = Math.random() * (radius - ballRad - 5);
+            balls.push({
+                id: String(i).padStart(2, '0'),
+                x: cx + Math.cos(a)*r, y: cy + Math.sin(a)*r,
+                vx: (Math.random()-0.5) * 150, vy: (Math.random()-0.5) * 150,
+                radius: ballRad, color: colors[i % colors.length], active: true
+            });
+        }
+    }
+
+    function populateFinal10() {
+        state.final10Populated = true;
+        const surv = document.getElementById('ui-survivors');
+        surv.innerHTML = ''; 
+        
+        let activeBalls = balls.filter(b => b.active);
+        for(let b of activeBalls) {
+            surv.insertAdjacentHTML('beforeend', `<div id="surv-ball-${b.id}" class="surv-mini-ball" style="border-color: ${b.color}; box-shadow: 0 0 6px ${b.color}, inset 0 0 8px rgba(0,0,0,0.8);">${b.id}</div>`);
+        }
+    }
+
+    function formatTime(s) {
+        return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+    }
+
+    function updateUI() {
+        document.getElementById('ui-round').innerText = String(state.round).padStart(3,'0');
+        document.getElementById('ui-time').innerText = formatTime(state.time);
+        document.getElementById('ui-alive').innerText = state.alive;
+        document.getElementById('ui-out').innerText = TOTAL - state.alive;
+
+        const tmr = document.getElementById('ui-timer');
+        if(state.gapOpen) {
+            tmr.innerText = "OPEN!"; tmr.style.color = 'var(--red)'; tmr.style.textShadow = '0 0 15px var(--red)';
+        } else {
+            tmr.innerText = formatTime(Math.ceil(state.gapTimer)); tmr.style.color = 'var(--gold)'; tmr.style.textShadow = '0 0 15px var(--gold)';
+        }
+    }
+
+    function eliminate(b) {
+        b.active = false;
+        state.alive--;
+        playSound('out');
+
+        if(state.alive <= 10 && state.alive > 1) {
+            document.getElementById('ui-survivors-label').innerText = 'FINAL ' + state.alive + ' SURVIVORS';
+        }
+
+        if(state.alive <= 10 && !state.final10Populated) {
+            populateFinal10();
+        } else if (state.alive < 10) {
+            const survBall = document.getElementById('surv-ball-' + b.id);
+            if(survBall) {
+                survBall.style.transform = "scale(0)";
+                survBall.style.opacity = "0";
+                setTimeout(() => survBall.remove(), 300);
+            }
+        }
+
+        if(state.alive === 1) triggerWin();
+    }
+
+    function spawnExplosion() {
+        const exX = Math.random() * fwCanvas.clientWidth;
+        const exY = Math.random() * (fwCanvas.clientHeight * 0.6); 
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        
+        for(let i=0; i<60; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * (fwCanvas.clientWidth * 0.25);
+            fwParticles.push({
+                x: exX, y: exY,
+                vx: Math.cos(angle)*speed,
+                vy: Math.sin(angle)*speed,
+                color: color, alpha: 1,
+                life: Math.random() * 1.5 + 0.5
+            });
+        }
+    }
+
+    function renderFireworks(dt) {
+        fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+        
+        if(Math.random() < 0.05) spawnExplosion();
+        
+        for(let i = fwParticles.length - 1; i >= 0; i--) {
+            let p = fwParticles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += (fwCanvas.clientHeight * 0.15) * dt; 
+            p.life -= dt;
+            p.alpha = Math.max(0, p.life);
+            
+            fwCtx.globalAlpha = p.alpha;
+            fwCtx.fillStyle = p.color;
+            fwCtx.shadowBlur = 10;
+            fwCtx.shadowColor = p.color;
+            fwCtx.beginPath();
+            fwCtx.arc(p.x, p.y, fwCanvas.clientWidth * 0.006, 0, Math.PI*2);
+            fwCtx.fill();
+            
+            if(p.life <= 0) fwParticles.splice(i, 1);
+        }
+        fwCtx.globalAlpha = 1;
+        fwCtx.shadowBlur = 0;
+    }
+
+    function triggerWin() {
+        state.playing = false;
+        state.winnerMode = true;
+        fwParticles = []; 
+        playSound('win');
+        const winner = balls.find(b => b.active);
+        
+        const screen = document.getElementById('screen-winner');
+        const wb = document.getElementById('win-ball');
+        wb.innerText = winner.id;
+        wb.style.borderColor = winner.color;
+        wb.style.boxShadow = `0 0 50px ${winner.color}, inset 0 0 30px rgba(0,0,0,0.8)`;
+        
+        screen.style.display = 'flex';
+
+        let secondsLeft = 20;
+        document.getElementById('next-round-timer').innerText = `NEXT ROUND IN ${secondsLeft}...`;
+        document.getElementById('next-round-timer').style.display = state.autoPlay ? 'block' : 'none';
+        
+        if (state.autoPlay) {
+            countdownInt = setInterval(() => {
+                secondsLeft--;
+                document.getElementById('next-round-timer').innerText = `NEXT ROUND IN ${secondsLeft}...`;
+                if(secondsLeft <= 0) clearInterval(countdownInt);
+            }, 1000);
+
+            nextRoundTimeout = setTimeout(() => {
+                APP.forceNextRound();
+            }, 20000); 
+        }
+    }
+
+    function drawArena() {
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cx, cy, radius, Math.PI/2, Math.PI*1.5);
+        ctx.strokeStyle = '#0055ff'; ctx.shadowColor = '#0055ff'; ctx.shadowBlur = 15; ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(cx, cy, radius, -Math.PI/2, Math.PI/2);
+        ctx.strokeStyle = '#ff2a4b'; ctx.shadowColor = '#ff2a4b'; ctx.shadowBlur = 15; ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        if(state.gapOpen) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, state.gapAngle - state.currentGapWidth/2, state.gapAngle + state.currentGapWidth/2);
+            ctx.strokeStyle = '#ffc800'; ctx.lineWidth = 14; ctx.shadowColor = '#ffc800'; ctx.shadowBlur = 25;
+            ctx.stroke(); ctx.shadowBlur = 0;
+        } else {
+            state.gapAngle += 0.005; 
+        }
+    }
+
+    function drawBall(b) {
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI*2);
+        ctx.fillStyle = b.color; ctx.fill();
+        
+        let grad = ctx.createRadialGradient(b.x, b.y, b.radius*0.4, b.x, b.y, b.radius);
+        grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,0.7)');
+        ctx.fillStyle = grad; ctx.fill();
+
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.radius*0.8, Math.PI*1.1, Math.PI*1.9);
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = b.radius*0.15; ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${b.radius*1.1}px 'Rajdhani', sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        
+        ctx.shadowColor = 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(b.id, b.x, b.y + b.radius*0.05);
+        ctx.shadowBlur = 0;
+    }
+
+    function physicsStep(dt) {
+        state.time += dt;
+        
+        state.gapTimer -= dt;
+        if(state.gapTimer <= 0) {
+            if(!state.gapOpen) {
+                state.gapOpen = true; 
+                state.gapTimer = state.gapOpenDuration; 
+                playSound('open');
+            } else {
+                state.gapOpen = false; 
+                state.gapTimer = state.alive < 10 ? 8 : state.gapClosedDuration; 
+                
+                if (state.currentGapWidth < state.maxGapWidth) {
+                    state.currentGapWidth += 0.11;
+                    if (state.currentGapWidth > state.maxGapWidth) {
+                        state.currentGapWidth = state.maxGapWidth;
+                    }
+                }
+            }
+        }
+
+        for(let i=0; i<balls.length; i++) {
+            let b = balls[i];
+            if(!b.active) continue;
+
+            b.x += b.vx * dt; b.y += b.vy * dt;
+            b.vx += (Math.random()-0.5)*10; b.vy += (Math.random()-0.5)*10;
+
+            let speed = Math.sqrt(b.vx**2 + b.vy**2);
+            if(speed > 200) { b.vx=(b.vx/speed)*200; b.vy=(b.vy/speed)*200; }
+            if(speed < 30) { b.vx *= 1.1; b.vy *= 1.1; }
+
+            let dx = b.x - cx, dy = b.y - cy;
+            let dist = Math.sqrt(dx*dx + dy*dy);
+            
+            if(dist + b.radius > radius) {
+                let angle = Math.atan2(dy, dx);
+                
+                if(state.gapOpen) {
+                    let rAngle = angle - state.gapAngle;
+                    while(rAngle < -Math.PI) rAngle += Math.PI*2;
+                    while(rAngle > Math.PI) rAngle -= Math.PI*2;
+                    
+                    if(Math.abs(rAngle) < state.currentGapWidth/2) {
+                        eliminate(b); continue;
+                    }
+                }
+                
+                let nx = dx/dist, ny = dy/dist;
+                b.x = cx + nx*(radius - b.radius); b.y = cy + ny*(radius - b.radius);
+                let dot = b.vx*nx + b.vy*ny;
+                b.vx = (b.vx - 2*dot*nx) * 1.05; b.vy = (b.vy - 2*dot*ny) * 1.05;
+            }
+
+            for(let j=i+1; j<balls.length; j++) {
+                let b2 = balls[j];
+                if(!b2.active) continue;
+                let bdx = b2.x - b.x, bdy = b2.y - b.y;
+                let dSq = bdx*bdx + bdy*bdy;
+                let minD = b.radius + b2.radius;
+                
+                if(dSq < minD*minD) {
+                    let d = Math.sqrt(dSq); let overlap = (minD - d)/2;
+                    let nx = bdx/d, ny = bdy/d;
+                    
+                    b.x -= nx*overlap; b.y -= ny*overlap;
+                    b2.x += nx*overlap; b2.y += ny*overlap;
+                    
+                    let p = (b.vx*nx + b.vy*ny - b2.vx*nx - b2.vy*ny);
+                    b.vx -= p*nx; b.vy -= p*ny; b2.vx += p*nx; b2.vy += p*ny;
+                    
+                    if(Math.abs(p) > 100) playSound('bump');
+                }
+            }
+        }
+    }
+
+    function loop(timestamp) {
+        requestAnimationFrame(loop);
+        
+        let dt = (timestamp - state.lastTick)/1000;
+        if(dt > 0.1) dt = 0.1;
+        state.lastTick = timestamp;
+
+        if (state.playing) {
+            physicsStep(dt); 
+            updateUI();
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawArena();
+            for(let b of balls) if(b.active) drawBall(b);
+        } else if (state.winnerMode) {
+            renderFireworks(dt);
+        }
+    }
+
+    return {
+        startRound: function(isAutoPlayInit = null) {
+            if (isAutoPlayInit !== null) state.autoPlay = isAutoPlayInit;
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('screen-home').style.display = 'none';
+            document.getElementById('screen-winner').style.display = 'none';
+            
+            state.alive = TOTAL; 
+            state.time = 0; 
+            state.gapOpen = false;
+            state.gapTimer = state.gapClosedDuration;
+            state.currentGapWidth = 0.25; 
+            state.final10Populated = false;
+            state.winnerMode = false;
+
+            document.getElementById('ui-survivors-label').innerText = 'FINAL 10 SURVIVORS';
+            document.getElementById('ui-survivors').innerHTML = '<span style="color: #456; font-size: 2.2vmin; margin-top: 2vmin;">WAITING FOR FINAL 10...</span>';
+            
+            fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+            fwParticles = [];
+
+            resize(); initBalls();
+            state.playing = true; state.lastTick = performance.now();
+            requestAnimationFrame(loop); 
+        },
+        forceNextRound: function() {
+            clearInterval(countdownInt);
+            clearTimeout(nextRoundTimeout);
+            state.round++;
+            if(state.round > 999) state.round = 1;
+            this.startRound(null);
+        }
+    };
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+            console.warn('PWA service worker registration failed:', err);
+        });
+    });
+}
+</script>
+
+</body>
+</html>
